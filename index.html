@@ -7,7 +7,16 @@
   <meta name="description" content="An interactive trainer dashboard for the ICT50220 Diploma of Information Technology: competency results by unit, skills uplift, the student journey and graduate outcomes, with light and dark modes." />
   <meta property="og:title" content="Diploma of IT Delivery & Outcomes Dashboard" />
   <meta property="og:description" content="How a Diploma of IT cohort moves from enrolment to competency to employment." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f5bea'/><path d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ld-impact-dashboard.vercel.app/" />
+  <meta property="og:image" content="https://ld-impact-dashboard.vercel.app/img/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#2f5bea" />
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png" />
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
 
   <!-- Set the theme before first paint so there is no flash of the wrong theme -->
   <script>
@@ -32,10 +41,10 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <img class="brand-logo" src="img/logo-96.png" width="44" height="44" alt="" />
       <div>
-        <p class="eyebrow">ICT50220 Diploma of Information Technology · 2026</p>
-        <h1>Delivery &amp; Outcomes</h1>
+        <p class="brand-name">Delivery &amp; Outcomes</p>
+        <p class="brand-sub">Trainer dashboard</p>
       </div>
     </div>
 
@@ -58,7 +67,14 @@
   </header>
 
   <main id="main">
-    <p class="context" id="contextLine" aria-live="polite"></p>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">ICT50220 Diploma of Information Technology · 2026</p>
+        <h1 id="pageTitle">Delivery &amp; Outcomes</h1>
+        <p class="hero-lead">How Diploma of IT students move from enrolment, through each unit of competency, to graduation and work.</p>
+        <p class="context" id="contextLine" aria-live="polite"></p>
+      </div>
+    </section>
 
     <section class="kpis" id="kpis" aria-label="Key metrics"></section>
 

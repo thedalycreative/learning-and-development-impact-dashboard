@@ -376,7 +376,7 @@ function render() {
   const prev = sum(filtered(PREV_YEAR));
   const stats = unitStats();
 
-  $('#contextLine').textContent = `Showing ${cohortLabel()} · ${PERIODS[state.period].label}, ${YEAR} · ${stats.length} unit${stats.length === 1 ? '' : 's'} of competency`;
+  $('#contextLine').textContent = `${state.cohort === 'All' ? 'All cohorts' : cohortLabel()} · ${PERIODS[state.period].label} ${YEAR} · ${stats.length} unit${stats.length === 1 ? '' : 's'}`;
 
   renderKpis(cur, prev, activeStudents(YEAR), activeStudents(PREV_YEAR));
   renderTrend();

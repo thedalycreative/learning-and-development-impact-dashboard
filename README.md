@@ -20,6 +20,10 @@ Built by [Tim Daly · The Daly Creative](https://thedalycreative.com/) as a port
 
 Units cover the core plus a mix of specialisations: web, data, programming, cyber security, networking and cloud. Every unit code is paired with a short plain-English name (for example *ICTPRG549 · OO programming*) so the charts can be read at a glance.
 
+## Branding
+
+The logo, favicons and hero illustrations were generated with ChatGPT from a brief that used the dashboard's own colours. The hero swaps between a light and a dark version with the theme, using a CSS custom property (`--hero`), so no JavaScript is involved. Social links get a 1200×630 preview card (`img/og-image.jpg`).
+
 ## Accessibility
 
 - Theme toggle is a real `role="switch"` with `aria-checked`
@@ -38,6 +42,7 @@ Plain HTML, CSS and JavaScript (ES modules) with [Chart.js](https://www.chartjs.
 | `styles.css` | Design tokens for both themes, layout, components |
 | `data.js` | Units, cohorts and a seeded sample-data generator (same "random" data on every load) |
 | `app.js` | Aggregation, charts, insights, table, filters and theme |
+| `img/` | Logo, favicons, light/dark hero banners (WebP) and social card |
 
 Every colour is a CSS custom property. Chart.js reads the same variables at render time, so switching theme re-skins the charts without a second palette in JavaScript.
 
