@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>L&amp;D Impact &amp; ROI Dashboard · Tim Daly</title>
+  <meta name="description" content="An interactive Learning & Development impact and ROI dashboard: reach, completion, skill uplift, Kirkpatrick outcomes and program ROI, with light and dark modes." />
+  <meta property="og:title" content="L&D Impact & ROI Dashboard" />
+  <meta property="og:description" content="Interactive dashboard showing how learning programs turn into capability and business value." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f5bea'/><path d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+
+  <!-- Set the theme before first paint so there is no flash of the wrong theme -->
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('ld-theme'); } catch (e) {}
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">Learning &amp; Capability · FY26</p>
+        <h1>L&amp;D Impact &amp; ROI</h1>
+      </div>
+    </div>
+
+    <div class="controls" role="group" aria-label="Dashboard filters">
+      <label class="field">
+        <span>Department</span>
+        <select id="deptFilter"></select>
+      </label>
+      <label class="field">
+        <span>Period</span>
+        <select id="periodFilter"></select>
+      </label>
+      <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
+        <span class="toggle-track"><span class="toggle-thumb">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <p class="context" id="contextLine" aria-live="polite"></p>
+
+    <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+    <section class="grid">
+      <article class="card span-8">
+        <header class="card-head">
+          <div>
+            <h2>Reach &amp; completion</h2>
+            <p>Monthly enrolments with completion rate</p>
+          </div>
+        </header>
+        <div class="chart-wrap tall"><canvas id="trendChart" role="img" aria-label="Monthly enrolments and completion rate"></canvas></div>
+      </article>
+
+      <article class="card span-4">
+        <header class="card-head">
+          <div>
+            <h2>Insights</h2>
+            <p>What the data is saying</p>
+          </div>
+        </header>
+        <ul class="insights" id="insights"></ul>
+      </article>
+
+      <article class="card span-6">
+        <header class="card-head">
+          <div>
+            <h2>Program ROI</h2>
+            <p>(Benefit − Cost) ÷ Cost, Phillips method</p>
+          </div>
+        </header>
+        <div class="chart-wrap"><canvas id="roiChart" role="img" aria-label="Return on investment by program"></canvas></div>
+      </article>
+
+      <article class="card span-6">
+        <header class="card-head">
+          <div>
+            <h2>Skill uplift</h2>
+            <p>Average assessment score before and after</p>
+          </div>
+        </header>
+        <div class="chart-wrap"><canvas id="upliftChart" role="img" aria-label="Pre and post assessment scores by program"></canvas></div>
+      </article>
+
+      <article class="card span-5">
+        <header class="card-head">
+          <div>
+            <h2>From learning to results</h2>
+            <p>Kirkpatrick levels, completed learners</p>
+          </div>
+        </header>
+        <ol class="funnel" id="funnel"></ol>
+      </article>
+
+      <article class="card span-7">
+        <header class="card-head">
+          <div>
+            <h2>Program scorecard</h2>
+            <p>Select a column heading to sort</p>
+          </div>
+          <button id="exportCsv" class="btn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            Export CSV
+          </button>
+        </header>
+        <div class="table-wrap">
+          <table id="scorecard">
+            <caption class="sr-only">Program scorecard</caption>
+            <thead><tr></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="method card" aria-labelledby="methodTitle">
+      <h2 id="methodTitle">How the numbers work</h2>
+      <div class="method-grid">
+        <p><strong>ROI</strong> uses the Phillips formula: net program benefits divided by fully loaded program costs. Costs include design, delivery and learner time. Benefits are the monetised value of learners who applied the skill on the job, confirmed by a manager at 90 days.</p>
+        <p><strong>Skill uplift</strong> compares the same capability assessment taken before and after each program. <strong>Kirkpatrick levels</strong> track satisfaction (L1), assessment pass (L2), on-the-job application (L3) and the business value that follows (L4).</p>
+        <p><strong>Comparisons</strong> are against the same department and period in FY25. All data shown is fictional sample data, generated to demonstrate the design.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Designed and built by <a href="https://thedalycreative.com/">Tim Daly · The Daly Creative</a>. Sample data only.</p>
+    <p><a href="https://github.com/thedalycreative/learning-and-development-impact-dashboard">View the code on GitHub</a></p>
+  </footer>
+</body>
+</html>
