@@ -225,6 +225,12 @@ th[aria-sort='descending'] button::after { content: ' ↓'; opacity: 1; }
 tbody tr:hover { background: var(--surface-2); }
 .prog-name { font-weight: 600; }
 .prog-dept { display: block; font-size: 0.72rem; color: var(--text-muted); font-weight: 500; }
+.prog-dept { max-width: 15rem; overflow: hidden; text-overflow: ellipsis; }
+.stream {
+  display: inline-block; margin-left: 0.35rem; padding: 0 0.4rem; border-radius: 6px;
+  font-size: 0.68rem; font-weight: 600; color: var(--accent); background: var(--accent-soft); vertical-align: 1px;
+}
+.funnel-note { display: block; margin-top: 0.2rem; font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
 .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.78rem; }
 .pill.good { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .pill.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }

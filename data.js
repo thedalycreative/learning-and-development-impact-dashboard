@@ -1,9 +1,9 @@
 /**
- * Sample data generator for the L&D Impact & ROI dashboard.
+ * Sample data generator for the Diploma of IT delivery & outcomes dashboard.
  *
- * All figures are fictional. A seeded random number generator is used so the
- * "random" data is identical on every page load, which keeps the dashboard
- * stable for screenshots, demos and testing.
+ * Unit codes and titles are real ICT50220 units; every number is fictional.
+ * A seeded random number generator keeps the "random" data identical on every
+ * page load, so screenshots and demos always match.
  */
 
 // mulberry32: tiny, fast, seedable PRNG
@@ -17,77 +17,122 @@ function mulberry32(seed) {
   };
 }
 
-const rand = mulberry32(20261203);
+const rand = mulberry32(50220);
 const jitter = (spread) => 1 + (rand() * 2 - 1) * spread;
+const clamp = (v, lo = 0, hi = 0.99) => Math.min(hi, Math.max(lo, v));
 
-// Australian financial year: July to June
-export const MONTHS = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+export const QUALIFICATION = { code: 'ICT50220', title: 'Diploma of Information Technology' };
+export const YEAR = '2026';
+export const PREV_YEAR = '2025';
+
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const PERIODS = {
-  FY: { label: 'Full year', months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
-  Q1: { label: 'Q1 (Jul–Sep)', months: [0, 1, 2] },
-  Q2: { label: 'Q2 (Oct–Dec)', months: [3, 4, 5] },
-  Q3: { label: 'Q3 (Jan–Mar)', months: [6, 7, 8] },
-  Q4: { label: 'Q4 (Apr–Jun)', months: [9, 10, 11] },
+  FY: { label: 'Full year', months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], terms: [0, 1, 2, 3] },
+  T1: { label: 'Term 1 (Jan–Mar)', months: [0, 1, 2], terms: [0] },
+  T2: { label: 'Term 2 (Apr–Jun)', months: [3, 4, 5], terms: [1] },
+  T3: { label: 'Term 3 (Jul–Sep)', months: [6, 7, 8], terms: [2] },
+  T4: { label: 'Term 4 (Oct–Dec)', months: [9, 10, 11], terms: [3] },
 };
 
-export const DEPARTMENTS = ['Leadership', 'Customer', 'Technology', 'Operations', 'Sales'];
-
 /**
- * Program assumptions.
- * base       – average monthly enrolments
- * completion – share of enrolled learners who complete
- * pre/post   – average assessment score (out of 100) before and after
- * costFixed  – annual design + delivery overhead (AUD)
- * costPer    – variable cost per enrolled learner (AUD)
- * value      – monetised annual benefit per learner who applies the skill on the job (AUD)
+ * Cohorts. size = students starting the year.
+ * Online learners typically withdraw more and pass first time a little less.
  */
-export const PROGRAMS = [
-  { id: 'lead', name: 'Leadership Essentials', dept: 'Leadership', base: 18, completion: 0.88, pre: 51, post: 76, costFixed: 42000, costPer: 1650, value: 7400, nps: 64 },
-  { id: 'coach', name: 'Coaching for Performance', dept: 'Leadership', base: 14, completion: 0.84, pre: 48, post: 71, costFixed: 26000, costPer: 1150, value: 5200, nps: 58 },
-  { id: 'cx', name: 'Customer Conversations', dept: 'Customer', base: 46, completion: 0.81, pre: 57, post: 74, costFixed: 30000, costPer: 420, value: 1650, nps: 47 },
-  { id: 'digi', name: 'Digital Fluency', dept: 'Technology', base: 62, completion: 0.69, pre: 44, post: 63, costFixed: 24000, costPer: 260, value: 900, nps: 31 },
-  { id: 'data', name: 'Data Literacy', dept: 'Technology', base: 28, completion: 0.74, pre: 39, post: 66, costFixed: 34000, costPer: 640, value: 2900, nps: 52 },
-  { id: 'safe', name: 'Safety & Wellbeing', dept: 'Operations', base: 85, completion: 0.95, pre: 68, post: 84, costFixed: 18000, costPer: 140, value: 520, nps: 39 },
-  { id: 'onb', name: 'Onboarding Accelerator', dept: 'Operations', base: 24, completion: 0.92, pre: 35, post: 70, costFixed: 22000, costPer: 520, value: 2600, nps: 71 },
-  { id: 'neg', name: 'Sales Negotiation', dept: 'Sales', base: 16, completion: 0.79, pre: 49, post: 69, costFixed: 28000, costPer: 1100, value: 4800, nps: 55 },
+export const COHORTS = [
+  { id: 'ft', name: 'Full-time · Day', size: 140, c1: 0.03, withdraw: 0.8 },
+  { id: 'pt', name: 'Part-time · Evening', size: 95, c1: 0, withdraw: 1.0 },
+  { id: 'ol', name: 'Online · Blended', size: 105, c1: -0.06, withdraw: 1.6 },
 ];
 
-// Learning tends to dip over the Christmas break and peak in Feb/Mar
-const SEASONALITY = [1.0, 1.12, 1.05, 1.0, 0.95, 0.55, 0.65, 1.2, 1.25, 1.05, 1.0, 0.9];
+// Share of the starting cohort still enrolled in each term
+const RETENTION = [1, 0.95, 0.91, 0.88];
 
-// FY25 is the comparison year: smaller reach and slightly weaker outcomes
+/**
+ * Units of competency (real ICT50220 codes; outcome assumptions are fictional).
+ * term      – term the unit is delivered (0–3)
+ * c1        – share of assessed students competent on first submission
+ * resubPass – share of resubmissions then judged competent
+ * withdraw  – share of enrolled students who withdraw from the unit
+ * pre/post  – average skills-check score (out of 100) at start and end of unit
+ * sat       – share of students who agree the unit was well delivered
+ */
+export const UNITS = [
+  { code: 'BSBCRT512', name: 'Originate and develop concepts', stream: 'Core', term: 0, c1: 0.82, resubPass: 0.9, withdraw: 0.02, pre: 48, post: 72, sat: 0.84 },
+  { code: 'ICTSAS527', name: 'Manage client problems', stream: 'Core', term: 0, c1: 0.86, resubPass: 0.92, withdraw: 0.02, pre: 55, post: 76, sat: 0.88 },
+  { code: 'ICTWEB522', name: 'Develop website information architecture', stream: 'Web', term: 0, c1: 0.79, resubPass: 0.88, withdraw: 0.03, pre: 41, post: 73, sat: 0.91 },
+  { code: 'BSBXCS402', name: 'Promote workplace cyber security awareness and best practices', stream: 'Core', term: 1, c1: 0.88, resubPass: 0.93, withdraw: 0.02, pre: 52, post: 78, sat: 0.83 },
+  { code: 'ICTDBS506', name: 'Design databases', stream: 'Data', term: 1, c1: 0.71, resubPass: 0.85, withdraw: 0.04, pre: 37, post: 68, sat: 0.8 },
+  { code: 'ICTPRG549', name: 'Apply intermediate object-oriented language skills', stream: 'Programming', term: 1, c1: 0.58, resubPass: 0.78, withdraw: 0.07, pre: 33, post: 61, sat: 0.72 },
+  { code: 'ICTCYS407', name: 'Gather, analyse and interpret threat data', stream: 'Cyber', term: 2, c1: 0.76, resubPass: 0.87, withdraw: 0.03, pre: 39, post: 70, sat: 0.89 },
+  { code: 'ICTNWK546', name: 'Manage network security', stream: 'Networking', term: 2, c1: 0.69, resubPass: 0.84, withdraw: 0.04, pre: 42, post: 69, sat: 0.82 },
+  { code: 'BSBXTW401', name: 'Lead and facilitate a team', stream: 'Core', term: 2, c1: 0.9, resubPass: 0.95, withdraw: 0.01, pre: 58, post: 75, sat: 0.79 },
+  { code: 'ICTCLD505', name: 'Implement cloud infrastructure with code', stream: 'Cloud', term: 3, c1: 0.66, resubPass: 0.83, withdraw: 0.04, pre: 31, post: 64, sat: 0.9 },
+  { code: 'ICTICT517', name: 'Match ICT needs with the strategic direction of the organisation', stream: 'Core', term: 3, c1: 0.84, resubPass: 0.91, withdraw: 0.02, pre: 50, post: 71, sat: 0.77 },
+];
+
+// When in its term each unit's assessments come in (most land late in term).
+const TERM_WEIGHTS = [[0.15, 0.4, 0.45], [0.25, 0.35, 0.4], [0.25, 0.35, 0.4], [0.4, 0.45, 0.15]];
+
+// 2025 is the comparison year: slightly fewer students and weaker results,
+// before the unit redesigns that 2026 reflects.
 const YEARS = {
-  FY25: { reach: 0.82, completion: -0.06, uplift: 0.85, apply: -0.07 },
-  FY26: { reach: 1.0, completion: 0, uplift: 1.0, apply: 0 },
+  [PREV_YEAR]: { reach: 0.88, c1: -0.07, withdraw: 1.3, uplift: 0.88, sat: -0.05, grad: 0.74, outcome: 0.76 },
+  [YEAR]: { reach: 1.0, c1: 0, withdraw: 1.0, uplift: 1.0, sat: 0, grad: 0.79, outcome: 0.82 },
 };
 
 function buildRecords() {
   const records = [];
-  for (const [fy, adj] of Object.entries(YEARS)) {
-    for (const p of PROGRAMS) {
-      MONTHS.forEach((_, m) => {
-        const enrolled = Math.max(1, Math.round(p.base * SEASONALITY[m] * adj.reach * jitter(0.18)));
-        const completionRate = Math.min(0.99, (p.completion + adj.completion) * jitter(0.05));
-        const completed = Math.round(enrolled * completionRate);
-        const satisfied = Math.round(completed * Math.min(0.98, 0.86 * jitter(0.06)));
-        const passed = Math.round(completed * Math.min(0.97, 0.82 * jitter(0.06)));
-        const applied = Math.round(passed * Math.min(0.95, (0.68 + adj.apply) * jitter(0.08)));
-        const pre = p.pre * jitter(0.04);
-        const post = pre + (p.post - p.pre) * adj.uplift * jitter(0.08);
-        const cost = p.costFixed / 12 + p.costPer * enrolled;
-        const benefit = applied * p.value;
-        records.push({
-          fy, month: m, programId: p.id, dept: p.dept,
-          enrolled, completed, satisfied, passed, applied,
-          preSum: pre * completed, postSum: post * completed,
-          npsSum: (p.nps + (fy === 'FY25' ? -8 : 0)) * jitter(0.1) * completed,
-          cost, benefit,
+  for (const [year, adj] of Object.entries(YEARS)) {
+    for (const cohort of COHORTS) {
+      for (const u of UNITS) {
+        const unitEnrolled = Math.round(cohort.size * adj.reach * RETENTION[u.term]);
+        TERM_WEIGHTS[u.term].forEach((w, i) => {
+          const month = u.term * 3 + i;
+          const enrolled = Math.max(1, Math.round(unitEnrolled * w * jitter(0.08)));
+          const withdrawn = Math.round(enrolled * clamp(u.withdraw * cohort.withdraw * adj.withdraw * jitter(0.25)));
+          const assessed = enrolled - withdrawn;
+          const firstPass = Math.round(assessed * clamp((u.c1 + cohort.c1 + adj.c1) * jitter(0.04)));
+          const resubmitted = assessed - firstPass;
+          const resubPass = Math.round(resubmitted * clamp(u.resubPass * jitter(0.05)));
+          const pre = u.pre * jitter(0.05);
+          const post = pre + (u.post - u.pre) * adj.uplift * jitter(0.08);
+          records.push({
+            year, month, term: u.term, unit: u.code, cohort: cohort.id,
+            enrolled, withdrawn, assessed, firstPass, resubmitted,
+            competent: firstPass + resubPass,
+            nyc: resubmitted - resubPass,
+            satisfied: Math.round(assessed * clamp((u.sat + adj.sat) * jitter(0.05))),
+            preSum: pre * assessed, postSum: post * assessed,
+          });
         });
-      });
+      }
     }
   }
   return records;
 }
 
+/**
+ * Student journey for the year, per cohort: enrolled → past census →
+ * completed all units → graduated, plus graduate outcomes from the
+ * previous year's graduates surveyed six months after finishing.
+ */
+function buildJourney() {
+  const journey = {};
+  for (const [year, adj] of Object.entries(YEARS)) {
+    journey[year] = {};
+    for (const cohort of COHORTS) {
+      const enrolled = Math.round(cohort.size * adj.reach);
+      const census = Math.round(enrolled * clamp(0.95 - (cohort.withdraw - 1) * 0.04) * jitter(0.01));
+      const completed = Math.round(enrolled * clamp(adj.grad + 0.04 - (cohort.withdraw - 1) * 0.08) * jitter(0.02));
+      const graduated = Math.round(completed * clamp(0.97 * jitter(0.01)));
+      const employed = Math.round(graduated * clamp((adj.outcome + cohort.c1) * jitter(0.03)));
+      journey[year][cohort.id] = { enrolled, census, completed, graduated, employed };
+    }
+  }
+  return journey;
+}
+
 export const RECORDS = buildRecords();
+export const JOURNEY = buildJourney();
+export const RETENTION_BY_TERM = RETENTION;

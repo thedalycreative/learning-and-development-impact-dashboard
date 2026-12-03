@@ -1,21 +1,24 @@
-# L&D Impact & ROI Dashboard
+# Diploma of IT · Delivery & Outcomes Dashboard
 
-An interactive dashboard that shows how learning programs turn into capability and business value: reach, completion, skill uplift, Kirkpatrick outcomes and program ROI.
+An interactive trainer dashboard for the **ICT50220 Diploma of Information Technology**: how students move from enrolment, through each unit of competency, to graduation and employment.
 
 **Live demo:** https://ld-impact-dashboard.vercel.app
 
-Built by [Tim Daly · The Daly Creative](https://thedalycreative.com/) as a portfolio piece. All data is fictional.
+Built by [Tim Daly · The Daly Creative](https://thedalycreative.com/) as a portfolio piece. Unit codes are real ICT50220 units; every number is fictional sample data.
 
-## Features
+## What it shows
 
-- **Five headline KPIs** with year-on-year change: learners reached, completion rate, skill uplift, training ROI and cost per completion
-- **Filters** by department and quarter. The view is saved in the URL (`?dept=Leadership&period=Q3`) so any view can be shared or embedded
-- **Program ROI** using the Phillips method, colour-coded by return
-- **Skill uplift**: pre vs post assessment scores per program
-- **Kirkpatrick funnel** from completion (L0) through satisfaction, learning and application to business value (L4)
-- **Auto-generated insights** written in plain English from whatever data is in view
-- **Sortable scorecard** with CSV export
+- **Five headline KPIs** compared with 2025: active students, competent on first submission, resubmission rate, unit completion and learner satisfaction
+- **Filters** by cohort (Full-time day, Part-time evening, Online blended) and term. The view is saved in the URL (`?cohort=ol&period=T2`) so any view can be shared or embedded
+- **Assessment activity**: submissions each month with the first-submission competency rate
+- **Results by unit**: competent first time, competent after resubmission, not yet competent and withdrawn, for every student enrolled
+- **Skills uplift**: start-of-unit vs end-of-unit skills-check scores
+- **Student journey**: enrolled → census → competent in all units → graduated → employed or in further study six months on
+- **Auto-generated insights** in plain English from whatever is in view, including which unit needs a review
+- **Sortable unit scorecard** with On track / Monitor / Review status and CSV export
 - **Light and dark mode**, remembering your choice and following your system setting by default
+
+Units cover the core plus a mix of specialisations: web, data, programming, cyber security, networking and cloud.
 
 ## Accessibility
 
@@ -23,7 +26,7 @@ Built by [Tim Daly · The Daly Creative](https://thedalycreative.com/) as a port
 - Sortable table headers are buttons with `aria-sort`
 - Skip link, visible focus styles and labelled charts
 - Respects `prefers-reduced-motion`
-- Status colours are always paired with text or arrows, never colour alone
+- Status colours are always paired with text, never colour alone
 
 ## Tech
 
@@ -33,7 +36,7 @@ Plain HTML, CSS and JavaScript (ES modules) with [Chart.js](https://www.chartjs.
 | --- | --- |
 | `index.html` | Page structure |
 | `styles.css` | Design tokens for both themes, layout, components |
-| `data.js` | Seeded sample-data generator (same "random" data on every load) |
+| `data.js` | Units, cohorts and a seeded sample-data generator (same "random" data on every load) |
 | `app.js` | Aggregation, charts, insights, table, filters and theme |
 
 Every colour is a CSS custom property. Chart.js reads the same variables at render time, so switching theme re-skins the charts without a second palette in JavaScript.
@@ -49,6 +52,6 @@ Then open http://localhost:3000. (Opening `index.html` directly won't work becau
 ## Embed on another site
 
 ```html
-<iframe src="https://ld-impact-dashboard.vercel.app" title="L&D Impact & ROI dashboard"
+<iframe src="https://ld-impact-dashboard.vercel.app" title="Diploma of IT delivery and outcomes dashboard"
         style="width:100%;height:1900px;border:0;border-radius:16px"></iframe>
 ```

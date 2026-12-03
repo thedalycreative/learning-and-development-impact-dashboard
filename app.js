@@ -1,61 +1,74 @@
-import { RECORDS, PROGRAMS, DEPARTMENTS, MONTHS, PERIODS } from './data.js';
+import { RECORDS, UNITS, COHORTS, MONTHS, PERIODS, JOURNEY, RETENTION_BY_TERM, YEAR, PREV_YEAR } from './data.js';
 
 /* ==========================================================================
    State & helpers
    ========================================================================== */
-const state = { dept: 'All', period: 'FY', sort: { key: 'roi', dir: 'descending' } };
+const state = { cohort: 'All', period: 'FY', sort: { key: 'c1', dir: 'descending' } };
 const charts = {};
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = (sel) => document.querySelector(sel);
 const fmtInt = new Intl.NumberFormat('en-AU');
-const fmtAUD = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 });
-const fmtAUDShort = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', notation: 'compact', maximumFractionDigits: 1 });
 const pct = (v, d = 0) => `${(v * 100).toFixed(d)}%`;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cohortIds = () => (state.cohort === 'All' ? COHORTS.map((c) => c.id) : [state.cohort]);
+const cohortLabel = () => (state.cohort === 'All' ? 'all cohorts' : COHORTS.find((c) => c.id === state.cohort).name);
 
-const SUM_KEYS = ['enrolled', 'completed', 'satisfied', 'passed', 'applied', 'preSum', 'postSum', 'npsSum', 'cost', 'benefit'];
+const SUM_KEYS = ['enrolled', 'withdrawn', 'assessed', 'firstPass', 'resubmitted', 'competent', 'nyc', 'satisfied', 'preSum', 'postSum'];
 
 function sum(records) {
   const t = Object.fromEntries(SUM_KEYS.map((k) => [k, 0]));
   for (const r of records) for (const k of SUM_KEYS) t[k] += r[k];
-  t.completionRate = t.enrolled ? t.completed / t.enrolled : 0;
-  t.pre = t.completed ? t.preSum / t.completed : 0;
-  t.post = t.completed ? t.postSum / t.completed : 0;
-  t.uplift = t.pre ? (t.post - t.pre) / t.pre : 0;
-  t.roi = t.cost ? (t.benefit - t.cost) / t.cost : 0;
-  t.costPerLearner = t.completed ? t.cost / t.completed : 0;
-  t.nps = t.completed ? t.npsSum / t.completed : 0;
+  t.c1 = t.assessed ? t.firstPass / t.assessed : 0;
+  t.resubRate = t.assessed ? t.resubmitted / t.assessed : 0;
+  t.completion = t.enrolled ? t.competent / t.enrolled : 0;
+  t.satisfaction = t.assessed ? t.satisfied / t.assessed : 0;
+  t.pre = t.assessed ? t.preSum / t.assessed : 0;
+  t.post = t.assessed ? t.postSum / t.assessed : 0;
+  t.uplift = t.post - t.pre;
   return t;
 }
 
-function filtered(fy) {
+function filtered(year) {
   const months = PERIODS[state.period].months;
-  return RECORDS.filter(
-    (r) => r.fy === fy && months.includes(r.month) && (state.dept === 'All' || r.dept === state.dept)
-  );
+  const ids = cohortIds();
+  return RECORDS.filter((r) => r.year === year && months.includes(r.month) && ids.includes(r.cohort));
 }
 
-function visiblePrograms() {
-  return PROGRAMS.filter((p) => state.dept === 'All' || p.dept === state.dept);
+// Students active in the period: starting cohort size, reduced by retention
+// at the first term in view.
+function activeStudents(year) {
+  const firstTerm = PERIODS[state.period].terms[0];
+  return cohortIds().reduce((n, id) => n + Math.round(JOURNEY[year][id].enrolled * RETENTION_BY_TERM[firstTerm]), 0);
+}
+
+function journey(year) {
+  const t = { enrolled: 0, census: 0, completed: 0, graduated: 0, employed: 0 };
+  for (const id of cohortIds()) for (const k in t) t[k] += JOURNEY[year][id][k];
+  return t;
+}
+
+function visibleUnits() {
+  const terms = PERIODS[state.period].terms;
+  return UNITS.filter((u) => terms.includes(u.term));
 }
 
 /* ==========================================================================
    KPI tiles
    ========================================================================== */
-function renderKpis(cur, prev) {
+function renderKpis(cur, prev, students, prevStudents) {
   const tiles = [
-    { label: 'Learners reached', value: fmtInt.format(cur.enrolled), delta: cur.enrolled / prev.enrolled - 1, mode: 'rel' },
-    { label: 'Completion rate', value: pct(cur.completionRate), delta: cur.completionRate - prev.completionRate, mode: 'pts' },
-    { label: 'Avg skill uplift', value: `+${pct(cur.uplift)}`, delta: cur.uplift - prev.uplift, mode: 'pts' },
-    { label: 'Training ROI', value: pct(cur.roi), delta: cur.roi - prev.roi, mode: 'pts' },
-    { label: 'Cost per completion', value: fmtAUD.format(cur.costPerLearner), delta: cur.costPerLearner / prev.costPerLearner - 1, mode: 'rel', lowerIsBetter: true },
+    { label: 'Active students', value: fmtInt.format(students), delta: students / prevStudents - 1, mode: 'rel' },
+    { label: 'Competent first submission', value: pct(cur.c1), delta: cur.c1 - prev.c1, mode: 'pts' },
+    { label: 'Resubmission rate', value: pct(cur.resubRate), delta: cur.resubRate - prev.resubRate, mode: 'pts', lowerIsBetter: true },
+    { label: 'Unit completion', value: pct(cur.completion), delta: cur.completion - prev.completion, mode: 'pts' },
+    { label: 'Learner satisfaction', value: pct(cur.satisfaction), delta: cur.satisfaction - prev.satisfaction, mode: 'pts' },
   ];
 
   $('#kpis').innerHTML = tiles
     .map((t) => {
-      const good = t.lowerIsBetter ? t.delta < 0 : t.delta >= 0;
+      const good = t.lowerIsBetter ? t.delta <= 0 : t.delta >= 0;
       const arrow = t.delta >= 0 ? '▲' : '▼';
       const amount = t.mode === 'pts' ? `${Math.abs(t.delta * 100).toFixed(1)} pts` : pct(Math.abs(t.delta), 1);
       return `
@@ -64,7 +77,7 @@ function renderKpis(cur, prev) {
           <p class="kpi-value">${t.value}</p>
           <span class="delta ${good ? 'up' : 'down'}"><span aria-hidden="true">${arrow}</span>
             <span class="sr-only">${t.delta >= 0 ? 'up' : 'down'}</span>${amount}</span>
-          <span class="delta-note">vs FY25</span>
+          <span class="delta-note">vs ${PREV_YEAR}</span>
         </article>`;
     })
     .join('');
@@ -115,19 +128,17 @@ function upsertChart(id, config) {
 
 function renderTrend() {
   const months = PERIODS[state.period].months;
-  const rows = filtered('FY26');
+  const rows = filtered(YEAR);
   const byMonth = months.map((m) => sum(rows.filter((r) => r.month === m)));
-  const accent = cssVar('--accent');
-  const accent2 = cssVar('--accent-2');
   const opts = baseOptions();
 
-  opts.scales.y.title = { display: true, text: 'Enrolments', color: cssVar('--text-muted'), font: { family: 'Inter', size: 11 } };
+  opts.scales.y.title = { display: true, text: 'Submissions', color: cssVar('--text-muted'), font: { family: 'Inter', size: 11 } };
   opts.scales.y1 = {
-    position: 'right', min: 0.5, max: 1, grid: { display: false }, border: { display: false },
+    position: 'right', min: 0.4, max: 1, grid: { display: false }, border: { display: false },
     ticks: { color: cssVar('--text-muted'), callback: (v) => pct(v), font: { family: 'Inter', size: 11 } },
   };
   opts.plugins.tooltip.callbacks = {
-    label: (ctx) => (ctx.dataset.yAxisID === 'y1' ? ` Completion: ${pct(ctx.parsed.y, 1)}` : ` Enrolments: ${fmtInt.format(ctx.parsed.y)}`),
+    label: (ctx) => (ctx.dataset.yAxisID === 'y1' ? ` Competent first time: ${pct(ctx.parsed.y, 1)}` : ` Submissions: ${fmtInt.format(ctx.parsed.y)}`),
   };
 
   upsertChart('trendChart', {
@@ -135,79 +146,96 @@ function renderTrend() {
     data: {
       labels: months.map((m) => MONTHS[m]),
       datasets: [
-        { type: 'bar', label: 'Enrolments', data: byMonth.map((t) => t.enrolled), backgroundColor: withAlpha(accent, 0.85), hoverBackgroundColor: accent, borderRadius: 6, maxBarThickness: 38, yAxisID: 'y', order: 2 },
-        { type: 'line', label: 'Completion rate', data: byMonth.map((t) => t.completionRate), borderColor: accent2, backgroundColor: accent2, borderWidth: 2.5, tension: 0.35, pointRadius: 3, pointHoverRadius: 6, yAxisID: 'y1', order: 1 },
+        { type: 'bar', label: 'Submissions', data: byMonth.map((t) => t.assessed), backgroundColor: withAlpha(cssVar('--accent'), 0.85), hoverBackgroundColor: cssVar('--accent'), borderRadius: 6, maxBarThickness: 38, yAxisID: 'y', order: 2 },
+        { type: 'line', label: 'Competent first submission', data: byMonth.map((t) => t.c1), borderColor: cssVar('--accent-2'), backgroundColor: cssVar('--accent-2'), borderWidth: 2.5, tension: 0.35, pointRadius: 3, pointHoverRadius: 6, yAxisID: 'y1', order: 1 },
       ],
     },
     options: opts,
   });
 }
 
-function programStats() {
-  const cur = filtered('FY26');
-  const prev = filtered('FY25');
-  return visiblePrograms().map((p) => {
-    const t = sum(cur.filter((r) => r.programId === p.id));
-    const last = sum(prev.filter((r) => r.programId === p.id));
-    return { ...p, ...t, roiChange: t.roi - last.roi };
+function unitStats() {
+  const cur = filtered(YEAR);
+  const prev = filtered(PREV_YEAR);
+  return visibleUnits().map((u) => {
+    const t = sum(cur.filter((r) => r.unit === u.code));
+    const last = sum(prev.filter((r) => r.unit === u.code));
+    return { ...u, ...t, c1Change: t.c1 - last.c1 };
   });
 }
 
-function renderRoi(stats) {
-  const sorted = [...stats].sort((a, b) => b.roi - a.roi);
-  const good = cssVar('--good'), warn = cssVar('--warn'), bad = cssVar('--bad');
-  const colour = (v) => (v >= 0.6 ? good : v >= 0.25 ? warn : bad);
+const statusOf = (s) => (s.c1 >= 0.8 ? { tone: 'good', label: 'On track' } : s.c1 >= 0.68 ? { tone: 'warn', label: 'Monitor' } : { tone: 'bad', label: 'Review' });
+
+// 100% stacked bar: what happened to every student enrolled in each unit
+function renderResults(stats) {
+  const sorted = [...stats].sort((a, b) => b.firstPass / b.enrolled - a.firstPass / a.enrolled);
+  const share = (s, k) => (s.enrolled ? s[k] / s.enrolled : 0);
+  const segments = [
+    { key: 'firstPass', label: 'Competent first time', colour: cssVar('--good') },
+    { key: 'resubPassed', label: 'Competent after resubmission', colour: cssVar('--accent') },
+    { key: 'nyc', label: 'Not yet competent', colour: cssVar('--warn') },
+    { key: 'withdrawn', label: 'Withdrawn', colour: cssVar('--bad') },
+  ];
+  sorted.forEach((s) => (s.resubPassed = s.competent - s.firstPass));
+
   const opts = baseOptions();
   opts.indexAxis = 'y';
-  opts.plugins.legend.display = false;
+  opts.scales.x.stacked = true;
+  opts.scales.y.stacked = true;
+  opts.scales.x.max = 1;
   opts.scales.x.grid = { color: cssVar('--grid') };
   opts.scales.x.ticks.callback = (v) => pct(v);
   opts.scales.y.grid = { display: false };
+  opts.plugins.legend.position = 'bottom';
+  opts.interaction = { mode: 'nearest', axis: 'y', intersect: false };
   opts.plugins.tooltip.callbacks = {
+    title: (items) => {
+      const s = sorted[items[0].dataIndex];
+      return `${s.code} ${s.name}`;
+    },
     label: (ctx) => {
       const s = sorted[ctx.dataIndex];
-      return [` ROI: ${pct(s.roi)}`, ` Benefit: ${fmtAUDShort.format(s.benefit)}`, ` Cost: ${fmtAUDShort.format(s.cost)}`];
+      const k = segments[ctx.datasetIndex].key;
+      return ` ${ctx.dataset.label}: ${pct(ctx.parsed.x)} (${fmtInt.format(s[k])})`;
     },
   };
 
   upsertChart('roiChart', {
     type: 'bar',
     data: {
-      labels: sorted.map((s) => s.name),
-      datasets: [{ label: 'ROI', data: sorted.map((s) => s.roi), backgroundColor: sorted.map((s) => withAlpha(colour(s.roi), 0.85)), borderRadius: 6, maxBarThickness: 22 }],
+      labels: sorted.map((s) => s.code),
+      datasets: segments.map((seg) => ({
+        label: seg.label, data: sorted.map((s) => share(s, seg.key)),
+        backgroundColor: withAlpha(seg.colour, 0.85), borderWidth: 0, maxBarThickness: 20,
+      })),
     },
     options: opts,
   });
 }
 
 function renderUplift(stats) {
-  const sorted = [...stats].sort((a, b) => b.post - b.pre - (a.post - a.pre));
+  const sorted = [...stats].sort((a, b) => b.uplift - a.uplift);
+  // Angle unit codes when there are too many to sit side by side
+  const crowded = sorted.length > (window.innerWidth < 640 ? 4 : 6);
   const opts = baseOptions();
   opts.scales.y.min = 0;
   opts.scales.y.max = 100;
-  // Wrap long program names onto two lines instead of tilting them
-  const narrow = window.innerWidth < 640 && sorted.length > 4;
-  opts.scales.x.ticks.maxRotation = narrow ? 60 : 0;
+  opts.scales.x.ticks.maxRotation = crowded ? 45 : 0;
+  opts.scales.x.ticks.minRotation = crowded ? 45 : 0;
   opts.scales.x.ticks.autoSkip = false;
-  opts.scales.x.ticks.callback = function (v) {
-    const words = this.getLabelForValue(v).split(' ');
-    return words.length > 1 ? [words.slice(0, -1).join(' '), words.at(-1)] : words;
-  };
   opts.plugins.tooltip.callbacks = {
-    afterBody: (items) => {
-      const s = sorted[items[0].dataIndex];
-      return `Uplift: +${(s.post - s.pre).toFixed(1)} points`;
-    },
+    title: (items) => `${sorted[items[0].dataIndex].code} ${sorted[items[0].dataIndex].name}`,
+    afterBody: (items) => `Uplift: +${sorted[items[0].dataIndex].uplift.toFixed(1)} points`,
     label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}`,
   };
 
   upsertChart('upliftChart', {
     type: 'bar',
     data: {
-      labels: sorted.map((s) => s.name),
+      labels: sorted.map((s) => s.code),
       datasets: [
-        { label: 'Before', data: sorted.map((s) => s.pre), backgroundColor: withAlpha(cssVar('--text-muted'), 0.35), borderRadius: 5, maxBarThickness: 22 },
-        { label: 'After', data: sorted.map((s) => s.post), backgroundColor: withAlpha(cssVar('--accent-2'), 0.9), borderRadius: 5, maxBarThickness: 22 },
+        { label: 'Start of unit', data: sorted.map((s) => s.pre), backgroundColor: withAlpha(cssVar('--text-muted'), 0.35), borderRadius: 5, maxBarThickness: 22 },
+        { label: 'End of unit', data: sorted.map((s) => s.post), backgroundColor: withAlpha(cssVar('--accent-2'), 0.9), borderRadius: 5, maxBarThickness: 22 },
       ],
     },
     options: opts,
@@ -215,23 +243,29 @@ function renderUplift(stats) {
 }
 
 /* ==========================================================================
-   Kirkpatrick funnel
+   Student journey funnel (always full year, cohort filter applies)
    ========================================================================== */
-function renderFunnel(cur) {
+function renderJourney() {
+  const j = journey(YEAR);
+  const prev = journey(PREV_YEAR);
   const steps = [
-    { level: 'L0', label: 'Completed a program', value: cur.completed },
-    { level: 'L1', label: 'Rated it 4+ out of 5', value: cur.satisfied },
-    { level: 'L2', label: 'Passed the assessment', value: cur.passed },
-    { level: 'L3', label: 'Applied it on the job', value: cur.applied },
+    { label: 'Enrolled', value: j.enrolled },
+    { label: 'Still enrolled at census', value: j.census },
+    { label: 'Competent in all units', value: j.completed },
+    { label: 'Graduated', value: j.graduated },
   ];
   const max = steps[0].value || 1;
+  const outcome = j.employed / j.graduated;
+  const prevOutcome = prev.employed / prev.graduated;
+  const change = outcome - prevOutcome;
+
   $('#funnel').innerHTML =
     steps
       .map(
-        (s) => `
+        (s, i) => `
       <li>
         <div class="funnel-top">
-          <span><span class="funnel-level">${s.level}</span>${s.label}</span>
+          <span><span class="funnel-level">${i + 1}</span>${s.label}</span>
           <span>${fmtInt.format(s.value)} · ${pct(s.value / max)}</span>
         </div>
         <div class="funnel-bar" role="presentation"><div class="funnel-fill" style="width:${(s.value / max) * 100}%"></div></div>
@@ -239,28 +273,30 @@ function renderFunnel(cur) {
       )
       .join('') +
     `<li class="funnel-value">
-       <span><span class="funnel-level">L4</span>Business value created</span>
-       <strong>${fmtAUDShort.format(cur.benefit)}</strong>
+       <span><span class="funnel-level">5</span>Employed or in further study<br>
+         <small class="funnel-note">${fmtInt.format(j.employed)} of ${fmtInt.format(j.graduated)} graduates, 6 months on · ${change >= 0 ? '▲' : '▼'} ${Math.abs(change * 100).toFixed(1)} pts vs ${PREV_YEAR}</small></span>
+       <strong>${pct(outcome)}</strong>
      </li>`;
 }
 
 /* ==========================================================================
-   Scorecard table (sortable, exportable)
+   Unit scorecard (sortable, exportable)
    ========================================================================== */
 const COLUMNS = [
-  { key: 'name', label: 'Program', type: 'text' },
-  { key: 'enrolled', label: 'Learners', render: (s) => fmtInt.format(s.enrolled) },
-  { key: 'completionRate', label: 'Completion', render: (s) => pct(s.completionRate) },
-  { key: 'nps', label: 'NPS', render: (s) => (s.nps > 0 ? '+' : '') + s.nps.toFixed(0) },
-  { key: 'cost', label: 'Cost', render: (s) => fmtAUDShort.format(s.cost) },
-  { key: 'roi', label: 'ROI', render: (s) => `<span class="pill ${s.roi >= 0.6 ? 'good' : s.roi >= 0.25 ? 'warn' : 'bad'}">${pct(s.roi)}</span>` },
+  { key: 'code', label: 'Unit', type: 'text' },
+  { key: 'enrolled', label: 'Students', render: (s) => fmtInt.format(s.enrolled) },
+  { key: 'c1', label: '1st time', render: (s) => pct(s.c1) },
+  { key: 'resubRate', label: 'Resubmit', render: (s) => pct(s.resubRate) },
+  { key: 'satisfaction', label: 'Satisfied', render: (s) => pct(s.satisfaction) },
+  { key: 'status', label: 'Status', type: 'status', render: (s) => { const st = statusOf(s); return `<span class="pill ${st.tone}">${st.label}</span>`; } },
 ];
 
 function renderTable(stats) {
   const { key, dir } = state.sort;
   const col = COLUMNS.find((c) => c.key === key);
+  const value = (s) => (col.type === 'status' ? s.c1 : s[key]);
   const sorted = [...stats].sort((a, b) => {
-    const cmp = col.type === 'text' ? a[key].localeCompare(b[key]) : a[key] - b[key];
+    const cmp = col.type === 'text' ? a[key].localeCompare(b[key]) : value(a) - value(b);
     return dir === 'ascending' ? cmp : -cmp;
   });
 
@@ -268,59 +304,56 @@ function renderTable(stats) {
     (c) => `<th scope="col" ${c.key === key ? `aria-sort="${dir}"` : ''}><button type="button" data-key="${c.key}">${c.label}</button></th>`
   ).join('');
 
-  $('#scorecard tbody').innerHTML = sorted.length
-    ? sorted
-        .map(
-          (s) => `<tr>
-          <th scope="row"><span class="prog-name">${escapeHtml(s.name)}</span><span class="prog-dept">${escapeHtml(s.dept)}</span></th>
-          ${COLUMNS.slice(1).map((c) => `<td>${c.render(s)}</td>`).join('')}
-        </tr>`
-        )
-        .join('')
-    : `<tr><td class="empty" colspan="${COLUMNS.length}">No programs for this filter.</td></tr>`;
+  $('#scorecard tbody').innerHTML = sorted
+    .map(
+      (s) => `<tr>
+        <th scope="row"><span class="prog-name">${escapeHtml(s.code)} <span class="stream">${escapeHtml(s.stream)}</span></span><span class="prog-dept" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span></th>
+        ${COLUMNS.slice(1).map((c) => `<td>${c.render(s)}</td>`).join('')}
+      </tr>`
+    )
+    .join('');
 
   state.lastStats = sorted;
 }
 
 function exportCsv() {
   const rows = state.lastStats || [];
-  const header = ['Program', 'Department', 'Learners', 'Completed', 'Completion rate', 'Pre score', 'Post score', 'NPS', 'Cost (AUD)', 'Benefit (AUD)', 'ROI'];
+  const header = ['Unit code', 'Unit title', 'Stream', 'Students', 'Withdrawn', 'Assessed', 'Competent first submission', 'Resubmitted', 'Competent', 'Not yet competent', 'First-time rate', 'Satisfaction', 'Start score', 'End score'];
   const lines = rows.map((s) =>
-    [s.name, s.dept, s.enrolled, s.completed, s.completionRate.toFixed(3), s.pre.toFixed(1), s.post.toFixed(1), s.nps.toFixed(0), Math.round(s.cost), Math.round(s.benefit), s.roi.toFixed(3)]
+    [s.code, s.name, s.stream, s.enrolled, s.withdrawn, s.assessed, s.firstPass, s.resubmitted, s.competent, s.nyc, s.c1.toFixed(3), s.satisfaction.toFixed(3), s.pre.toFixed(1), s.post.toFixed(1)]
       .map((v) => `"${String(v).replace(/"/g, '""')}"`)
       .join(',')
   );
   const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv' });
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(blob),
-    download: `ld-scorecard-${state.dept.toLowerCase()}-${state.period.toLowerCase()}-fy26.csv`,
+    download: `ict50220-units-${state.cohort.toLowerCase()}-${state.period.toLowerCase()}-${YEAR}.csv`,
   });
   a.click();
   URL.revokeObjectURL(a.href);
 }
 
 /* ==========================================================================
-   Insights: plain-English narrative generated from the filtered data
+   Insights: plain-English notes generated from the filtered data
    ========================================================================== */
 function renderInsights(cur, prev, stats) {
   const items = [];
-  if (stats.length) {
-    const best = [...stats].sort((a, b) => b.roi - a.roi)[0];
-    items.push({ tone: 'good', icon: '↗', html: `<strong>${escapeHtml(best.name)}</strong> is the strongest investment, returning <strong>${pct(best.roi)}</strong> on ${fmtAUDShort.format(best.cost)} spent.` });
+  const best = [...stats].sort((a, b) => b.c1 - a.c1)[0];
+  items.push({ tone: 'good', icon: '✓', html: `<strong>${best.code}</strong> (${escapeHtml(best.name)}) has the best first-time result: <strong>${pct(best.c1)}</strong> competent on first submission.` });
 
-    const biggest = [...stats].sort((a, b) => b.post - b.pre - (a.post - a.pre))[0];
-    items.push({ tone: 'info', icon: '★', html: `<strong>${escapeHtml(biggest.name)}</strong> lifted assessed capability the most: <strong>+${(biggest.post - biggest.pre).toFixed(0)} points</strong> on average.` });
+  const uplift = [...stats].sort((a, b) => b.uplift - a.uplift)[0];
+  items.push({ tone: 'info', icon: '★', html: `<strong>${uplift.code}</strong> builds the most skill: students gain <strong>+${uplift.uplift.toFixed(0)} points</strong> from the start to the end of the unit.` });
 
-    const weakest = [...stats].sort((a, b) => a.completionRate - b.completionRate)[0];
-    if (weakest.completionRate < 0.8 || weakest.roi < 0.25) {
-      items.push({ tone: 'warn', icon: '!', html: `<strong>${escapeHtml(weakest.name)}</strong> needs attention: only ${pct(weakest.completionRate)} complete it. Shorter modules or manager nudges could lift both completion and ROI.` });
-    }
+  const weakest = [...stats].sort((a, b) => a.c1 - b.c1)[0];
+  if (weakest.c1 < 0.75) {
+    items.push({ tone: 'warn', icon: '!', html: `<strong>${weakest.code}</strong> needs a review: <strong>${pct(weakest.resubRate)}</strong> of students resubmit. Worked examples and a mid-unit practice task could lift first-time results.` });
   }
-  const valueGain = cur.benefit - prev.benefit;
+
+  const change = cur.c1 - prev.c1;
   items.push({
-    tone: valueGain >= 0 ? 'good' : 'warn',
-    icon: '$',
-    html: `Business value is <strong>${fmtAUDShort.format(cur.benefit)}</strong>, ${valueGain >= 0 ? 'up' : 'down'} <strong>${fmtAUDShort.format(Math.abs(valueGain))}</strong> on the same period last year.`,
+    tone: change >= 0 ? 'good' : 'warn',
+    icon: change >= 0 ? '↗' : '↘',
+    html: `First-time competency across ${escapeHtml(cohortLabel())} is <strong>${pct(cur.c1)}</strong>, ${change >= 0 ? 'up' : 'down'} <strong>${Math.abs(change * 100).toFixed(1)} pts</strong> on ${PREV_YEAR}.`,
   });
 
   $('#insights').innerHTML = items
@@ -332,17 +365,17 @@ function renderInsights(cur, prev, stats) {
    Render pipeline
    ========================================================================== */
 function render() {
-  const cur = sum(filtered('FY26'));
-  const prev = sum(filtered('FY25'));
-  const stats = programStats();
+  const cur = sum(filtered(YEAR));
+  const prev = sum(filtered(PREV_YEAR));
+  const stats = unitStats();
 
-  $('#contextLine').textContent = `Showing ${state.dept === 'All' ? 'all departments' : state.dept} · ${PERIODS[state.period].label}, FY26 · ${stats.length} program${stats.length === 1 ? '' : 's'}`;
+  $('#contextLine').textContent = `Showing ${cohortLabel()} · ${PERIODS[state.period].label}, ${YEAR} · ${stats.length} unit${stats.length === 1 ? '' : 's'} of competency`;
 
-  renderKpis(cur, prev);
+  renderKpis(cur, prev, activeStudents(YEAR), activeStudents(PREV_YEAR));
   renderTrend();
-  renderRoi(stats);
+  renderResults(stats);
   renderUplift(stats);
-  renderFunnel(cur);
+  renderJourney();
   renderTable(stats);
   renderInsights(cur, prev, stats);
 }
@@ -351,28 +384,28 @@ function render() {
    Controls
    ========================================================================== */
 function initControls() {
-  const dept = $('#deptFilter');
-  dept.innerHTML = ['All', ...DEPARTMENTS].map((d) => `<option value="${d}">${d === 'All' ? 'All departments' : d}</option>`).join('');
+  const cohort = $('#cohortFilter');
+  cohort.innerHTML = [`<option value="All">All cohorts</option>`, ...COHORTS.map((c) => `<option value="${c.id}">${c.name}</option>`)].join('');
   const period = $('#periodFilter');
   period.innerHTML = Object.entries(PERIODS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
 
   // Filters live in the URL so a specific view can be shared or embedded
   const params = new URLSearchParams(location.search);
-  if (DEPARTMENTS.includes(params.get('dept'))) state.dept = params.get('dept');
+  if (COHORTS.some((c) => c.id === params.get('cohort'))) state.cohort = params.get('cohort');
   if (PERIODS[params.get('period')]) state.period = params.get('period');
-  dept.value = state.dept;
+  cohort.value = state.cohort;
   period.value = state.period;
 
   const onChange = () => {
-    state.dept = dept.value;
+    state.cohort = cohort.value;
     state.period = period.value;
     const p = new URLSearchParams();
-    if (state.dept !== 'All') p.set('dept', state.dept);
+    if (state.cohort !== 'All') p.set('cohort', state.cohort);
     if (state.period !== 'FY') p.set('period', state.period);
     history.replaceState(null, '', p.toString() ? `?${p}` : location.pathname);
     render();
   };
-  dept.addEventListener('change', onChange);
+  cohort.addEventListener('change', onChange);
   period.addEventListener('change', onChange);
 
   $('#scorecard thead').addEventListener('click', (e) => {
@@ -381,8 +414,8 @@ function initControls() {
     const key = btn.dataset.key;
     state.sort = state.sort.key === key
       ? { key, dir: state.sort.dir === 'descending' ? 'ascending' : 'descending' }
-      : { key, dir: key === 'name' ? 'ascending' : 'descending' };
-    renderTable(programStats());
+      : { key, dir: key === 'code' ? 'ascending' : 'descending' };
+    renderTable(unitStats());
     $(`#scorecard thead button[data-key="${key}"]`).focus();
   });
 

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>L&amp;D Impact &amp; ROI Dashboard · Tim Daly</title>
-  <meta name="description" content="An interactive Learning & Development impact and ROI dashboard: reach, completion, skill uplift, Kirkpatrick outcomes and program ROI, with light and dark modes." />
-  <meta property="og:title" content="L&D Impact & ROI Dashboard" />
-  <meta property="og:description" content="Interactive dashboard showing how learning programs turn into capability and business value." />
+  <title>Diploma of IT Delivery &amp; Outcomes Dashboard · Tim Daly</title>
+  <meta name="description" content="An interactive trainer dashboard for the ICT50220 Diploma of Information Technology: competency results by unit, skills uplift, the student journey and graduate outcomes, with light and dark modes." />
+  <meta property="og:title" content="Diploma of IT Delivery & Outcomes Dashboard" />
+  <meta property="og:description" content="How a Diploma of IT cohort moves from enrolment to competency to employment." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232f5bea'/><path d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 
   <!-- Set the theme before first paint so there is no flash of the wrong theme -->
@@ -33,15 +33,15 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
-        <p class="eyebrow">Learning &amp; Capability · FY26</p>
-        <h1>L&amp;D Impact &amp; ROI</h1>
+        <p class="eyebrow">ICT50220 Diploma of Information Technology · 2026</p>
+        <h1>Delivery &amp; Outcomes</h1>
       </div>
     </div>
 
     <div class="controls" role="group" aria-label="Dashboard filters">
       <label class="field">
-        <span>Department</span>
-        <select id="deptFilter"></select>
+        <span>Cohort</span>
+        <select id="cohortFilter"></select>
       </label>
       <label class="field">
         <span>Period</span>
@@ -65,11 +65,11 @@
       <article class="card span-8">
         <header class="card-head">
           <div>
-            <h2>Reach &amp; completion</h2>
-            <p>Monthly enrolments with completion rate</p>
+            <h2>Assessment activity</h2>
+            <p>Submissions each month with first-submission competency</p>
           </div>
         </header>
-        <div class="chart-wrap tall"><canvas id="trendChart" role="img" aria-label="Monthly enrolments and completion rate"></canvas></div>
+        <div class="chart-wrap tall"><canvas id="trendChart" role="img" aria-label="Monthly assessment submissions and first-submission competency rate"></canvas></div>
       </article>
 
       <article class="card span-4">
@@ -85,37 +85,37 @@
       <article class="card span-6">
         <header class="card-head">
           <div>
-            <h2>Program ROI</h2>
-            <p>(Benefit − Cost) ÷ Cost, Phillips method</p>
+            <h2>Results by unit</h2>
+            <p>Outcome for every student enrolled in the unit</p>
           </div>
         </header>
-        <div class="chart-wrap"><canvas id="roiChart" role="img" aria-label="Return on investment by program"></canvas></div>
+        <div class="chart-wrap"><canvas id="roiChart" role="img" aria-label="Competency results by unit of competency"></canvas></div>
       </article>
 
       <article class="card span-6">
         <header class="card-head">
           <div>
-            <h2>Skill uplift</h2>
-            <p>Average assessment score before and after</p>
+            <h2>Skills uplift</h2>
+            <p>Average skills-check score at the start and end of each unit</p>
           </div>
         </header>
-        <div class="chart-wrap"><canvas id="upliftChart" role="img" aria-label="Pre and post assessment scores by program"></canvas></div>
+        <div class="chart-wrap"><canvas id="upliftChart" role="img" aria-label="Start and end of unit skills-check scores by unit"></canvas></div>
       </article>
 
-      <article class="card span-5">
+      <article class="card span-4">
         <header class="card-head">
           <div>
-            <h2>From learning to results</h2>
-            <p>Kirkpatrick levels, completed learners</p>
+            <h2>Student journey</h2>
+            <p>Full year, from enrolment to employment</p>
           </div>
         </header>
         <ol class="funnel" id="funnel"></ol>
       </article>
 
-      <article class="card span-7">
+      <article class="card span-8">
         <header class="card-head">
           <div>
-            <h2>Program scorecard</h2>
+            <h2>Unit scorecard</h2>
             <p>Select a column heading to sort</p>
           </div>
           <button id="exportCsv" class="btn" type="button">
@@ -125,7 +125,7 @@
         </header>
         <div class="table-wrap">
           <table id="scorecard">
-            <caption class="sr-only">Program scorecard</caption>
+            <caption class="sr-only">Unit scorecard</caption>
             <thead><tr></tr></thead>
             <tbody></tbody>
           </table>
@@ -136,9 +136,9 @@
     <section class="method card" aria-labelledby="methodTitle">
       <h2 id="methodTitle">How the numbers work</h2>
       <div class="method-grid">
-        <p><strong>ROI</strong> uses the Phillips formula: net program benefits divided by fully loaded program costs. Costs include design, delivery and learner time. Benefits are the monetised value of learners who applied the skill on the job, confirmed by a manager at 90 days.</p>
-        <p><strong>Skill uplift</strong> compares the same capability assessment taken before and after each program. <strong>Kirkpatrick levels</strong> track satisfaction (L1), assessment pass (L2), on-the-job application (L3) and the business value that follows (L4).</p>
-        <p><strong>Comparisons</strong> are against the same department and period in FY25. All data shown is fictional sample data, generated to demonstrate the design.</p>
+        <p><strong>Competent on first submission</strong> is the share of assessed students judged competent without needing to resubmit. Students who resubmit get feedback and a second attempt; those who are still not yet competent are supported into a re-enrolment.</p>
+        <p><strong>Skills uplift</strong> compares a short practical skills check run in week one of each unit with the same check at the end. <strong>Graduate outcomes</strong> follow the style of the NCVER Student Outcomes Survey: employed or in further study about six months after finishing.</p>
+        <p><strong>Comparisons</strong> are against the same cohort and term in 2025. Unit codes are real ICT50220 units; every number is fictional sample data, generated to demonstrate the design.</p>
       </div>
     </section>
   </main>
