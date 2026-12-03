@@ -50,6 +50,7 @@ const RETENTION = [1, 0.95, 0.91, 0.88];
 
 /**
  * Units of competency (real ICT50220 codes; outcome assumptions are fictional).
+ * short     – plain-English name shown next to the code for at-a-glance reading
  * term      – term the unit is delivered (0–3)
  * c1        – share of assessed students competent on first submission
  * resubPass – share of resubmissions then judged competent
@@ -58,17 +59,17 @@ const RETENTION = [1, 0.95, 0.91, 0.88];
  * sat       – share of students who agree the unit was well delivered
  */
 export const UNITS = [
-  { code: 'BSBCRT512', name: 'Originate and develop concepts', stream: 'Core', term: 0, c1: 0.82, resubPass: 0.9, withdraw: 0.02, pre: 48, post: 72, sat: 0.84 },
-  { code: 'ICTSAS527', name: 'Manage client problems', stream: 'Core', term: 0, c1: 0.86, resubPass: 0.92, withdraw: 0.02, pre: 55, post: 76, sat: 0.88 },
-  { code: 'ICTWEB522', name: 'Develop website information architecture', stream: 'Web', term: 0, c1: 0.79, resubPass: 0.88, withdraw: 0.03, pre: 41, post: 73, sat: 0.91 },
-  { code: 'BSBXCS402', name: 'Promote workplace cyber security awareness and best practices', stream: 'Core', term: 1, c1: 0.88, resubPass: 0.93, withdraw: 0.02, pre: 52, post: 78, sat: 0.83 },
-  { code: 'ICTDBS506', name: 'Design databases', stream: 'Data', term: 1, c1: 0.71, resubPass: 0.85, withdraw: 0.04, pre: 37, post: 68, sat: 0.8 },
-  { code: 'ICTPRG549', name: 'Apply intermediate object-oriented language skills', stream: 'Programming', term: 1, c1: 0.58, resubPass: 0.78, withdraw: 0.07, pre: 33, post: 61, sat: 0.72 },
-  { code: 'ICTCYS407', name: 'Gather, analyse and interpret threat data', stream: 'Cyber', term: 2, c1: 0.76, resubPass: 0.87, withdraw: 0.03, pre: 39, post: 70, sat: 0.89 },
-  { code: 'ICTNWK546', name: 'Manage network security', stream: 'Networking', term: 2, c1: 0.69, resubPass: 0.84, withdraw: 0.04, pre: 42, post: 69, sat: 0.82 },
-  { code: 'BSBXTW401', name: 'Lead and facilitate a team', stream: 'Core', term: 2, c1: 0.9, resubPass: 0.95, withdraw: 0.01, pre: 58, post: 75, sat: 0.79 },
-  { code: 'ICTCLD505', name: 'Implement cloud infrastructure with code', stream: 'Cloud', term: 3, c1: 0.66, resubPass: 0.83, withdraw: 0.04, pre: 31, post: 64, sat: 0.9 },
-  { code: 'ICTICT517', name: 'Match ICT needs with the strategic direction of the organisation', stream: 'Core', term: 3, c1: 0.84, resubPass: 0.91, withdraw: 0.02, pre: 50, post: 71, sat: 0.77 },
+  { code: 'BSBCRT512', short: 'Concept development', name: 'Originate and develop concepts', stream: 'Core', term: 0, c1: 0.82, resubPass: 0.9, withdraw: 0.02, pre: 48, post: 72, sat: 0.84 },
+  { code: 'ICTSAS527', short: 'Client problems', name: 'Manage client problems', stream: 'Core', term: 0, c1: 0.86, resubPass: 0.92, withdraw: 0.02, pre: 55, post: 76, sat: 0.88 },
+  { code: 'ICTWEB522', short: 'Web info architecture', name: 'Develop website information architecture', stream: 'Web', term: 0, c1: 0.79, resubPass: 0.88, withdraw: 0.03, pre: 41, post: 73, sat: 0.91 },
+  { code: 'BSBXCS402', short: 'Cyber awareness', name: 'Promote workplace cyber security awareness and best practices', stream: 'Core', term: 1, c1: 0.88, resubPass: 0.93, withdraw: 0.02, pre: 52, post: 78, sat: 0.83 },
+  { code: 'ICTDBS506', short: 'Database design', name: 'Design databases', stream: 'Data', term: 1, c1: 0.71, resubPass: 0.85, withdraw: 0.04, pre: 37, post: 68, sat: 0.8 },
+  { code: 'ICTPRG549', short: 'OO programming', name: 'Apply intermediate object-oriented language skills', stream: 'Programming', term: 1, c1: 0.58, resubPass: 0.78, withdraw: 0.07, pre: 33, post: 61, sat: 0.72 },
+  { code: 'ICTCYS407', short: 'Threat intelligence', name: 'Gather, analyse and interpret threat data', stream: 'Cyber', term: 2, c1: 0.76, resubPass: 0.87, withdraw: 0.03, pre: 39, post: 70, sat: 0.89 },
+  { code: 'ICTNWK546', short: 'Network security', name: 'Manage network security', stream: 'Networking', term: 2, c1: 0.69, resubPass: 0.84, withdraw: 0.04, pre: 42, post: 69, sat: 0.82 },
+  { code: 'BSBXTW401', short: 'Team leadership', name: 'Lead and facilitate a team', stream: 'Core', term: 2, c1: 0.9, resubPass: 0.95, withdraw: 0.01, pre: 58, post: 75, sat: 0.79 },
+  { code: 'ICTCLD505', short: 'Infrastructure as code', name: 'Implement cloud infrastructure with code', stream: 'Cloud', term: 3, c1: 0.66, resubPass: 0.83, withdraw: 0.04, pre: 31, post: 64, sat: 0.9 },
+  { code: 'ICTICT517', short: 'ICT strategy', name: 'Match ICT needs with the strategic direction of the organisation', stream: 'Core', term: 3, c1: 0.84, resubPass: 0.91, withdraw: 0.02, pre: 50, post: 71, sat: 0.77 },
 ];
 
 // When in its term each unit's assessments come in (most land late in term).

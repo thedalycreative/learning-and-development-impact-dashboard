@@ -18,7 +18,7 @@ Built by [Tim Daly · The Daly Creative](https://thedalycreative.com/) as a port
 - **Sortable unit scorecard** with On track / Monitor / Review status and CSV export
 - **Light and dark mode**, remembering your choice and following your system setting by default
 
-Units cover the core plus a mix of specialisations: web, data, programming, cyber security, networking and cloud.
+Units cover the core plus a mix of specialisations: web, data, programming, cyber security, networking and cloud. Every unit code is paired with a short plain-English name (for example *ICTPRG549 · OO programming*) so the charts can be read at a glance.
 
 ## Accessibility
 
@@ -30,7 +30,7 @@ Units cover the core plus a mix of specialisations: web, data, programming, cybe
 
 ## Tech
 
-Plain HTML, CSS and JavaScript (ES modules) with [Chart.js](https://www.chartjs.org/). No build step.
+Plain HTML, CSS and JavaScript (ES modules) with [Chart.js](https://www.chartjs.org/) and [Lucide](https://lucide.dev/) icons (the same set React Icons ships as `Lu*`, loaded here without React). No build step.
 
 | File | Purpose |
 | --- | --- |

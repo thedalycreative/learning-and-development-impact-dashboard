@@ -12,6 +12,12 @@ const fmtInt = new Intl.NumberFormat('en-AU');
 const pct = (v, d = 0) => `${(v * 100).toFixed(d)}%`;
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (name, cls = '') => `<i data-lucide="${name}" class="icon ${cls}" aria-hidden="true"></i>`;
+const unitLabel = (u) => `${u.short} · ${u.code}`;
+// Chart axes: name + code on wide screens, name only on phones (code stays in tooltips)
+const axisLabel = (u) => (window.innerWidth < 640 ? u.short : unitLabel(u));
+// Swap every <i data-lucide> placeholder for its inline SVG (Lucide UMD build)
+const paintIcons = () => window.lucide && window.lucide.createIcons();
 const cohortIds = () => (state.cohort === 'All' ? COHORTS.map((c) => c.id) : [state.cohort]);
 const cohortLabel = () => (state.cohort === 'All' ? 'all cohorts' : COHORTS.find((c) => c.id === state.cohort).name);
 
@@ -59,23 +65,23 @@ function visibleUnits() {
    ========================================================================== */
 function renderKpis(cur, prev, students, prevStudents) {
   const tiles = [
-    { label: 'Active students', value: fmtInt.format(students), delta: students / prevStudents - 1, mode: 'rel' },
-    { label: 'Competent first submission', value: pct(cur.c1), delta: cur.c1 - prev.c1, mode: 'pts' },
-    { label: 'Resubmission rate', value: pct(cur.resubRate), delta: cur.resubRate - prev.resubRate, mode: 'pts', lowerIsBetter: true },
-    { label: 'Unit completion', value: pct(cur.completion), delta: cur.completion - prev.completion, mode: 'pts' },
-    { label: 'Learner satisfaction', value: pct(cur.satisfaction), delta: cur.satisfaction - prev.satisfaction, mode: 'pts' },
+    { label: 'Active students', icon: 'users', value: fmtInt.format(students), delta: students / prevStudents - 1, mode: 'rel' },
+    { label: 'Competent first submission', icon: 'circle-check', value: pct(cur.c1), delta: cur.c1 - prev.c1, mode: 'pts' },
+    { label: 'Resubmission rate', icon: 'rotate-ccw', value: pct(cur.resubRate), delta: cur.resubRate - prev.resubRate, mode: 'pts', lowerIsBetter: true },
+    { label: 'Unit completion', icon: 'list-checks', value: pct(cur.completion), delta: cur.completion - prev.completion, mode: 'pts' },
+    { label: 'Learner satisfaction', icon: 'smile', value: pct(cur.satisfaction), delta: cur.satisfaction - prev.satisfaction, mode: 'pts' },
   ];
 
   $('#kpis').innerHTML = tiles
     .map((t) => {
       const good = t.lowerIsBetter ? t.delta <= 0 : t.delta >= 0;
-      const arrow = t.delta >= 0 ? '▲' : '▼';
+      const arrow = icon(t.delta >= 0 ? 'arrow-up' : 'arrow-down');
       const amount = t.mode === 'pts' ? `${Math.abs(t.delta * 100).toFixed(1)} pts` : pct(Math.abs(t.delta), 1);
       return `
         <article class="card kpi">
-          <p class="kpi-label">${t.label}</p>
+          <div class="kpi-head"><p class="kpi-label">${t.label}</p>${icon(t.icon, 'kpi-icon')}</div>
           <p class="kpi-value">${t.value}</p>
-          <span class="delta ${good ? 'up' : 'down'}"><span aria-hidden="true">${arrow}</span>
+          <span class="delta ${good ? 'up' : 'down'}">${arrow}
             <span class="sr-only">${t.delta >= 0 ? 'up' : 'down'}</span>${amount}</span>
           <span class="delta-note">vs ${PREV_YEAR}</span>
         </article>`;
@@ -191,7 +197,7 @@ function renderResults(stats) {
   opts.plugins.tooltip.callbacks = {
     title: (items) => {
       const s = sorted[items[0].dataIndex];
-      return `${s.code} ${s.name}`;
+      return [`${s.code} ${s.name}`];
     },
     label: (ctx) => {
       const s = sorted[ctx.dataIndex];
@@ -203,7 +209,7 @@ function renderResults(stats) {
   upsertChart('roiChart', {
     type: 'bar',
     data: {
-      labels: sorted.map((s) => s.code),
+      labels: sorted.map(axisLabel),
       datasets: segments.map((seg) => ({
         label: seg.label, data: sorted.map((s) => share(s, seg.key)),
         backgroundColor: withAlpha(seg.colour, 0.85), borderWidth: 0, maxBarThickness: 20,
@@ -215,27 +221,27 @@ function renderResults(stats) {
 
 function renderUplift(stats) {
   const sorted = [...stats].sort((a, b) => b.uplift - a.uplift);
-  // Angle unit codes when there are too many to sit side by side
-  const crowded = sorted.length > (window.innerWidth < 640 ? 4 : 6);
   const opts = baseOptions();
-  opts.scales.y.min = 0;
-  opts.scales.y.max = 100;
-  opts.scales.x.ticks.maxRotation = crowded ? 45 : 0;
-  opts.scales.x.ticks.minRotation = crowded ? 45 : 0;
-  opts.scales.x.ticks.autoSkip = false;
+  opts.indexAxis = 'y';
+  opts.interaction = { mode: 'nearest', axis: 'y', intersect: false };
+  opts.scales.x.min = 0;
+  opts.scales.x.max = 100;
+  opts.scales.x.grid = { color: cssVar('--grid') };
+  opts.scales.y.grid = { display: false };
+  opts.plugins.legend.position = 'bottom';
   opts.plugins.tooltip.callbacks = {
     title: (items) => `${sorted[items[0].dataIndex].code} ${sorted[items[0].dataIndex].name}`,
     afterBody: (items) => `Uplift: +${sorted[items[0].dataIndex].uplift.toFixed(1)} points`,
-    label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}`,
+    label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.x.toFixed(1)}`,
   };
 
   upsertChart('upliftChart', {
     type: 'bar',
     data: {
-      labels: sorted.map((s) => s.code),
+      labels: sorted.map(axisLabel),
       datasets: [
-        { label: 'Start of unit', data: sorted.map((s) => s.pre), backgroundColor: withAlpha(cssVar('--text-muted'), 0.35), borderRadius: 5, maxBarThickness: 22 },
-        { label: 'End of unit', data: sorted.map((s) => s.post), backgroundColor: withAlpha(cssVar('--accent-2'), 0.9), borderRadius: 5, maxBarThickness: 22 },
+        { label: 'Start of unit', data: sorted.map((s) => s.pre), backgroundColor: withAlpha(cssVar('--text-muted'), 0.35), borderRadius: 4, barPercentage: 0.9, categoryPercentage: 0.75 },
+        { label: 'End of unit', data: sorted.map((s) => s.post), backgroundColor: withAlpha(cssVar('--accent-2'), 0.9), borderRadius: 4, barPercentage: 0.9, categoryPercentage: 0.75 },
       ],
     },
     options: opts,
@@ -249,10 +255,10 @@ function renderJourney() {
   const j = journey(YEAR);
   const prev = journey(PREV_YEAR);
   const steps = [
-    { label: 'Enrolled', value: j.enrolled },
-    { label: 'Still enrolled at census', value: j.census },
-    { label: 'Competent in all units', value: j.completed },
-    { label: 'Graduated', value: j.graduated },
+    { label: 'Enrolled', icon: 'user-plus', value: j.enrolled },
+    { label: 'Still enrolled at census', icon: 'clipboard-check', value: j.census },
+    { label: 'Competent in all units', icon: 'badge-check', value: j.completed },
+    { label: 'Graduated', icon: 'graduation-cap', value: j.graduated },
   ];
   const max = steps[0].value || 1;
   const outcome = j.employed / j.graduated;
@@ -262,10 +268,10 @@ function renderJourney() {
   $('#funnel').innerHTML =
     steps
       .map(
-        (s, i) => `
+        (s) => `
       <li>
         <div class="funnel-top">
-          <span><span class="funnel-level">${i + 1}</span>${s.label}</span>
+          <span><span class="funnel-level">${icon(s.icon)}</span>${s.label}</span>
           <span>${fmtInt.format(s.value)} · ${pct(s.value / max)}</span>
         </div>
         <div class="funnel-bar" role="presentation"><div class="funnel-fill" style="width:${(s.value / max) * 100}%"></div></div>
@@ -273,8 +279,8 @@ function renderJourney() {
       )
       .join('') +
     `<li class="funnel-value">
-       <span><span class="funnel-level">5</span>Employed or in further study<br>
-         <small class="funnel-note">${fmtInt.format(j.employed)} of ${fmtInt.format(j.graduated)} graduates, 6 months on · ${change >= 0 ? '▲' : '▼'} ${Math.abs(change * 100).toFixed(1)} pts vs ${PREV_YEAR}</small></span>
+       <span><span class="funnel-level">${icon('briefcase')}</span>Employed or in further study<br>
+         <small class="funnel-note">${fmtInt.format(j.employed)} of ${fmtInt.format(j.graduated)} graduates, 6 months on · ${icon(change >= 0 ? 'arrow-up' : 'arrow-down')} ${Math.abs(change * 100).toFixed(1)} pts vs ${PREV_YEAR}</small></span>
        <strong>${pct(outcome)}</strong>
      </li>`;
 }
@@ -307,20 +313,21 @@ function renderTable(stats) {
   $('#scorecard tbody').innerHTML = sorted
     .map(
       (s) => `<tr>
-        <th scope="row"><span class="prog-name">${escapeHtml(s.code)} <span class="stream">${escapeHtml(s.stream)}</span></span><span class="prog-dept" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span></th>
+        <th scope="row"><span class="prog-name">${escapeHtml(s.code)} · ${escapeHtml(s.short)} <span class="stream">${escapeHtml(s.stream)}</span></span><span class="prog-dept" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span></th>
         ${COLUMNS.slice(1).map((c) => `<td>${c.render(s)}</td>`).join('')}
       </tr>`
     )
     .join('');
 
   state.lastStats = sorted;
+  paintIcons();
 }
 
 function exportCsv() {
   const rows = state.lastStats || [];
-  const header = ['Unit code', 'Unit title', 'Stream', 'Students', 'Withdrawn', 'Assessed', 'Competent first submission', 'Resubmitted', 'Competent', 'Not yet competent', 'First-time rate', 'Satisfaction', 'Start score', 'End score'];
+  const header = ['Unit code', 'Short name', 'Unit title', 'Stream', 'Students', 'Withdrawn', 'Assessed', 'Competent first submission', 'Resubmitted', 'Competent', 'Not yet competent', 'First-time rate', 'Satisfaction', 'Start score', 'End score'];
   const lines = rows.map((s) =>
-    [s.code, s.name, s.stream, s.enrolled, s.withdrawn, s.assessed, s.firstPass, s.resubmitted, s.competent, s.nyc, s.c1.toFixed(3), s.satisfaction.toFixed(3), s.pre.toFixed(1), s.post.toFixed(1)]
+    [s.code, s.short, s.name, s.stream, s.enrolled, s.withdrawn, s.assessed, s.firstPass, s.resubmitted, s.competent, s.nyc, s.c1.toFixed(3), s.satisfaction.toFixed(3), s.pre.toFixed(1), s.post.toFixed(1)]
       .map((v) => `"${String(v).replace(/"/g, '""')}"`)
       .join(',')
   );
@@ -339,25 +346,25 @@ function exportCsv() {
 function renderInsights(cur, prev, stats) {
   const items = [];
   const best = [...stats].sort((a, b) => b.c1 - a.c1)[0];
-  items.push({ tone: 'good', icon: '✓', html: `<strong>${best.code}</strong> (${escapeHtml(best.name)}) has the best first-time result: <strong>${pct(best.c1)}</strong> competent on first submission.` });
+  items.push({ tone: 'good', icon: 'award', html: `<strong>${escapeHtml(unitLabel(best))}</strong> has the best first-time result: <strong>${pct(best.c1)}</strong> competent on first submission.` });
 
   const uplift = [...stats].sort((a, b) => b.uplift - a.uplift)[0];
-  items.push({ tone: 'info', icon: '★', html: `<strong>${uplift.code}</strong> builds the most skill: students gain <strong>+${uplift.uplift.toFixed(0)} points</strong> from the start to the end of the unit.` });
+  items.push({ tone: 'info', icon: 'sparkles', html: `<strong>${escapeHtml(unitLabel(uplift))}</strong> builds the most skill: students gain <strong>+${uplift.uplift.toFixed(0)} points</strong> from the start to the end of the unit.` });
 
   const weakest = [...stats].sort((a, b) => a.c1 - b.c1)[0];
   if (weakest.c1 < 0.75) {
-    items.push({ tone: 'warn', icon: '!', html: `<strong>${weakest.code}</strong> needs a review: <strong>${pct(weakest.resubRate)}</strong> of students resubmit. Worked examples and a mid-unit practice task could lift first-time results.` });
+    items.push({ tone: 'warn', icon: 'triangle-alert', html: `<strong>${escapeHtml(unitLabel(weakest))}</strong> needs a review: <strong>${pct(weakest.resubRate)}</strong> of students resubmit. Worked examples and a mid-unit practice task could lift first-time results.` });
   }
 
   const change = cur.c1 - prev.c1;
   items.push({
     tone: change >= 0 ? 'good' : 'warn',
-    icon: change >= 0 ? '↗' : '↘',
+    icon: change >= 0 ? 'trending-up' : 'trending-down',
     html: `First-time competency across ${escapeHtml(cohortLabel())} is <strong>${pct(cur.c1)}</strong>, ${change >= 0 ? 'up' : 'down'} <strong>${Math.abs(change * 100).toFixed(1)} pts</strong> on ${PREV_YEAR}.`,
   });
 
   $('#insights').innerHTML = items
-    .map((i) => `<li><span class="insight-icon ${i.tone}" aria-hidden="true">${i.icon}</span><p>${i.html}</p></li>`)
+    .map((i) => `<li><span class="insight-icon ${i.tone}" aria-hidden="true">${icon(i.icon)}</span><p>${i.html}</p></li>`)
     .join('');
 }
 
@@ -378,6 +385,7 @@ function render() {
   renderJourney();
   renderTable(stats);
   renderInsights(cur, prev, stats);
+  paintIcons();
 }
 
 /* ==========================================================================
